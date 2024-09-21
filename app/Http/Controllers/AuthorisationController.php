@@ -149,4 +149,26 @@ class AuthorisationController extends Controller
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
+    public function checkAccount(Request $request)
+    {
+        $data = $request->json()->all();
+        $phone = $data['phone'];
+
+        try {
+            if (!empty($phone) && is_numeric($phone)) {
+                // Check if the phone number exists in the database
+                $user = Authorisation::where('telephone', $phone)->select('customer_id as cid')->first();
+
+                if ($user) {
+                    return response()->json(['resp' => $user]);
+                } else {
+                    return response()->json(['resp' => null], 404);
+                }
+            } else {
+                return response()->json(['error' => 'phone number not provided'], 400);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
 }

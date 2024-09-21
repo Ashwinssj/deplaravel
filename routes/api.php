@@ -12,3 +12,4 @@ Route::post('login', [AuthorisationController::class, 'login']);
 Route::post('signup', [AuthorisationController::class, 'signup']);
 Route::post('passwordCheck', [AuthorisationController::class, 'passwordCheck']);
 Route::post('changePassword', [AuthorisationController::class, 'changePassword']);
+Route::post('checkAccount', [AuthorisationController::class, 'checkAccount']);
