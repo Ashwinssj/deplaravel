@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('customer_oc', function (Blueprint $table) {
+        Schema::create('oc_customer', function (Blueprint $table) {
             $table->bigIncrements('customer_id');
             $table->string('firstname');
             $table->string('lastname');
