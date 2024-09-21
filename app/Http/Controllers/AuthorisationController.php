@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\login;
-use App\Models\Customer;
+use App\Models\Authorisation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Hash;
 
-class MainController extends Controller
+class AuthorisationController extends Controller
 {
     public function login(Request $request)
     {
@@ -18,7 +16,7 @@ class MainController extends Controller
         $deviceId = $data['d_id'] ?? null;
 
         // Find the user by email
-        $user = login::where('email', $email)->first();
+        $user = Authorisation::where('email', $email)->first();
         if (!$user) {
             return response()->json(['error' => 'Invalid username or password'], 401);
         }
@@ -69,7 +67,7 @@ class MainController extends Controller
 
         try {
             // Check if the user already exists
-            $existingUser = Customer::where('email', $email)
+            $existingUser = Authorisation::where('email', $email)
                 ->orWhere('telephone', $phone)
                 ->first();
 
@@ -82,7 +80,7 @@ class MainController extends Controller
             $hashedPassword = sha1($salt . sha1($salt . sha1($password)));
 
             // Insert the new user into the database
-            $newUser = Customer::create([
+            $newUser = Authorisation::create([
                 'firstname' => $firstName,
                 'lastname' => $lastName,
                 'email' => $email,
@@ -98,5 +96,3 @@ class MainController extends Controller
         }
     }
 }
-
-

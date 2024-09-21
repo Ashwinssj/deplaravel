@@ -6,12 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up()
+    public function up(): void
     {
-        Schema::create('oc_customer', function (Blueprint $table) {
+        Schema::create('customer_oc', function (Blueprint $table) {
             $table->bigIncrements('customer_id');
             $table->string('firstname');
             $table->string('lastname');
@@ -29,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('oc_customer');
+        Schema::dropIfExists('authorisations');
     }
 };

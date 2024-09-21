@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Model;
 
-class Customer extends Authenticatable
+class Authorisation extends Model 
 {
     use HasFactory;
 
@@ -20,7 +20,8 @@ class Customer extends Authenticatable
         'email',
         'password',
         'salt',
-        'telephone'
+        'telephone',
+        'token'
     ];
 
     // Hide the password and salt fields when serializing the model
