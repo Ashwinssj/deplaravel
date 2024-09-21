@@ -67,9 +67,7 @@ class AuthorisationController extends Controller
 
         try {
             // Check if the user already exists
-            $existingUser = Authorisation::where('email', $email)
-                ->orWhere('telephone', $phone)
-                ->first();
+            $existingUser = Authorisation::where('email', $email)->orWhere('telephone', $phone)->first();
 
             if ($existingUser) {
                 return response()->json(['error' => 'Email or phone number is already registered'], 409);
@@ -91,6 +89,62 @@ class AuthorisationController extends Controller
 
             // Return user data
             return response()->json(['userData' => $newUser], 201);
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+    public function passwordCheck(Request $request)
+    {
+        $data = $request->json()->all();
+        $password = $data['password'];
+        $customerId = $data['c_id'];
+
+        try {
+            // Fetch the salt from the database
+            $user = Authorisation::where('customer_id', $customerId)->first();
+
+            if (!$user) {
+                return response()->json(['passwordCheck' => 'failed'], 401);
+            }
+
+            $salt = $user->salt;
+
+            // Hash the password with the salt
+            $hashedPassword = sha1($salt . sha1($salt . sha1($password)));
+
+            // Verify the password
+            $verifiedUser = Authorisation::where('customer_id', $customerId)->where('password', $hashedPassword)->first();
+
+            if ($verifiedUser) {
+                return response()->json(['passwordCheck' => 'passed']);
+            } else {
+                return response()->json(['passwordCheck' => 'failed'], 401);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+    }
+    public function changePassword(Request $request)
+    {
+        $data = $request->json()->all();
+        $password = $data['password'];
+        $customerId = $data['c_id'];
+
+        try {
+            // Validate password
+            if (strlen(trim($password)) > 0) {
+                // Generate salt and hash password
+                $salt = Str::random(9);
+                $hashedPassword = sha1($salt . sha1($salt . sha1($password)));
+
+                // Update password and salt in database
+                Authorisation::where('customer_id', $customerId)
+                    ->update(['password' => $hashedPassword, 'salt' => $salt]);
+
+                return response()->json(['changePassword' => 'success']);
+            } else {
+                return response()->json(['changePassword' => 'failed'], 400);
+            }
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

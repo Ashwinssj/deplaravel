@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\MainController;
+use App\Http\Controllers\AuthorisationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -8,5 +8,7 @@ use Illuminate\Support\Facades\Route;
 //     return $request->user();
 // })->middleware('auth:sanctum');
 
-Route::get('login', [MainController::class, 'login']);
-Route::post('signup', [MainController::class, 'signup']);
+Route::post('login', [AuthorisationController::class, 'login']);
+Route::post('signup', [AuthorisationController::class, 'signup']);
+Route::post('passwordCheck', [AuthorisationController::class, 'passwordCheck']);
+Route::post('changePassword', [AuthorisationController::class, 'changePassword']);
