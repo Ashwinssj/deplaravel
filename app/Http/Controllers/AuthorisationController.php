@@ -11,7 +11,7 @@ class AuthorisationController extends Controller
     public function login(Request $request)
     {
         $data = $request->json()->all();
-        $email = $data['username'];
+        $email = $data['email'];
         $password = $data['password'];
         $deviceId = $data['d_id'] ?? null;
 
