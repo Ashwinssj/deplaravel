@@ -21,7 +21,9 @@ class Authorisation extends Model
         'password',
         'salt',
         'telephone',
-        'token'
+        'token',
+        'created_at',
+        'updated_at'
     ];
 
     // Hide the password and salt fields when serializing the model
