@@ -29,7 +29,4 @@ class Authorisation extends Model
         'password',
         'salt'
     ];
-
-    // Disable timestamps if you don't want to use created_at and updated_at fields
-    public $timestamps = true;
 }
