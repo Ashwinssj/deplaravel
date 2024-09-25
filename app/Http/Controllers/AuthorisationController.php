@@ -6,7 +6,7 @@ use App\Models\Authorisation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
-class AuthorisationController extends Controller
+class AuthorisationController 
 {
     public function login(Request $request)
     {
