@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthorisationController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FilterController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SupportController;
@@ -23,3 +24,4 @@ Route::post('productDetails', [ProductController::class, 'productDetails']);
 Route::post('allpetcateg', [ProductController::class, 'allPetCateg']);
 
 Route::post('/filter', [FilterController::class, 'filter']);
+Route::post('dashboard', [DashboardController::class, 'dashboard']);
