@@ -35,7 +35,6 @@ return new class extends Migration
             $table->string('code', 40)->nullable();
             $table->dateTime('date_added')->nullable();
             $table->longText('img')->nullable();
-            $table->timestamps();
         });
     }
 
