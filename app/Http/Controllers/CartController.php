@@ -187,4 +187,35 @@ class CartController
             return response()->json(['error' => ['text' => $e->getMessage()]], 500);
         }
     }
+    
+    public function deleteCartItem(Request $request)
+    {
+        $data = $request->input('userData');
+        $customerId = $data['customer_id'];
+        $email = $data['email'];
+        $token = $data['token'];
+        $cartId = $data['c_id'];
+
+        try {
+            // Fetch user details (assuming you have a helper function to validate the user)
+            $userDetails = $this->internalUserDetails($email);
+            $dbCustomerId = $userDetails->customer_id;
+            $dbToken = $userDetails->token;
+
+            // Check if the provided ID and token match
+            if ($customerId == $dbCustomerId && $token == $dbToken) {
+                // Delete item from cart
+                DB::table('oc_cart')
+                    ->where('cart_id', $cartId)
+                    ->where('customer_id', $customerId)
+                    ->delete();
+
+                return response()->json(['message' => 'Product removed from Cart']);
+            } else {
+                return response()->json(['error' => 'Unauthorized request'], 403);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['error' => ['text' => $e->getMessage()]], 500);
+        }
+    }
 }
