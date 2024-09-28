@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Authorisation;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
 
-class AuthorisationController 
+class AuthorisationController extends Controller
 {
     public function login(Request $request)
     {
@@ -49,34 +50,39 @@ class AuthorisationController
     }
     public function signup(Request $request)
     {
+        // Retrieve all JSON data from the request
         $data = $request->json()->all();
+    
+        // Extract necessary fields
         $email = $data['email'];
-        $firstName = $data['fname'];
-        $lastName = $data['lname'];
+        
+        // Assuming the name field contains both first and last names
+        $fullName = explode(' ', $data['name']);
+        $firstName = $fullName[0]; // First part
+        $lastName = isset($fullName[1]) ? $fullName[1] : ''; // Second part or empty if not provided
         $password = $data['password'];
         $phone = $data['phone'];
-
+    
         // Validate the input
         $validated = $request->validate([
             'email' => 'required|email',
             'password' => 'required|min:6',
-            'fname' => 'required',
-            'lname' => 'required',
+            'name' => 'required', // Validate the 'name' field
             'phone' => 'required'
         ]);
-
+    
         try {
             // Check if the user already exists
             $existingUser = Authorisation::where('email', $email)->orWhere('telephone', $phone)->first();
-
+    
             if ($existingUser) {
                 return response()->json(['error' => 'Email or phone number is already registered'], 409);
             }
-
+    
             // Generate a salt and hash the password
             $salt = Str::random(9);
             $hashedPassword = sha1($salt . sha1($salt . sha1($password)));
-
+    
             // Insert the new user into the database
             $newUser = Authorisation::create([
                 'firstname' => $firstName,
@@ -86,13 +92,14 @@ class AuthorisationController
                 'salt' => $salt,
                 'telephone' => $phone
             ]);
-
+    
             // Return user data
             return response()->json(['userData' => $newUser], 201);
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
+    
     public function passwordCheck(Request $request)
     {
         $data = $request->json()->all();

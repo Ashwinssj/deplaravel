@@ -9,7 +9,7 @@ use App\Http\Controllers\SupportController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('login', [AuthorisationController::class, 'login']);
-Route::post('signup', [AuthorisationController::class, 'signup']);
+Route::post('register', [AuthorisationController::class, 'signup']);
 Route::post('passwordCheck', [AuthorisationController::class, 'passwordCheck']);
 Route::post('changePassword', [AuthorisationController::class, 'changePassword']);
 Route::post('checkAccount', [AuthorisationController::class, 'checkAccount']);
@@ -23,5 +23,5 @@ Route::post('categoryProducts', [CategoryController::class, 'categoryProducts'])
 Route::post('productDetails', [ProductController::class, 'productDetails']);
 Route::post('allpetcateg', [ProductController::class, 'allPetCateg']);
 
-Route::post('/filter', [FilterController::class, 'filter']);
+Route::post('filter', [FilterController::class, 'filter']);
 Route::post('dashboard', [DashboardController::class, 'dashboard']);

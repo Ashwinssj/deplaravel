@@ -9,6 +9,7 @@ class Authorisation extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
     protected $table = 'oc_customer';  // Defines the table name
 
     protected $primaryKey = 'customer_id'; // Defines the primary key
@@ -22,8 +23,8 @@ class Authorisation extends Model
         'salt',
         'telephone',
         'token',
-        'created_at',
-        'updated_at'
+        // 'created_at',
+        // 'updated_at'
     ];
 
     // Hide the password and salt fields when serializing the model
