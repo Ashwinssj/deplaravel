@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthorisationController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FilterController;
@@ -25,3 +26,4 @@ Route::post('allpetcateg', [ProductController::class, 'allPetCateg']);
 
 Route::post('/filter', [FilterController::class, 'filter']);
 Route::post('dashboard', [DashboardController::class, 'dashboard']);
+Route::post('/cartProducts', [CartController::class, 'cartProducts']);
