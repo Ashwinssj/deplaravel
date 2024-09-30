@@ -26,4 +26,4 @@ Route::post('allpetcateg', [ProductController::class, 'allPetCateg']);
 
 Route::post('filter', [FilterController::class, 'filter']);
 Route::post('dashboard', [DashboardController::class, 'dashboard']);
-Route::post('/cartProducts', [CartController::class, 'cartProducts']);
+Route::post('cartProducts', [CartController::class, 'cartProducts']);
