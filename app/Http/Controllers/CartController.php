@@ -121,4 +121,101 @@ class CartController
     
         return null;
     }
+
+    public function addcart(Request $request)
+    {
+        $data = json_decode($request->getContent());
+        $userData = $data->userData;
+        $id = $userData->customer_id;
+        $email = $userData->email;
+        $token = $userData->token;
+        $product_id = $userData->product_id;
+        $qty = $userData->qty;
+
+        try {
+            // Fetch user details based on email
+            $userDetails = $this->internalUserDetails($email);
+            $customerId = $userDetails->user_id;
+            $userToken = $userDetails->token;
+
+            if ($product_id !== null) {
+                // Check if the product is already in the cart
+                $existingProduct = DB::table('oc_cart')
+                    ->where('product_id', $product_id)
+                    ->where('customer_id', $id)
+                    ->first();
+
+                if (!$existingProduct) {
+                    // Insert the product into the cart if not already added
+                    DB::table('oc_cart')->insert([
+                        'customer_id' => $id,
+                        'product_id' => $product_id,
+                        'quantity' => $qty
+                    ]);
+
+                    // Fetch cart total and return success message
+                    $cartTotal = $this->cartTotal($id);
+                    return response()->json([
+                        'added' => 'added to cart',
+                        'total' => $cartTotal
+                    ]);
+                } else {
+                    // If the product is already in the cart
+                    return response()->json([
+                        'added' => 'product already added to cart'
+                    ]);
+                }
+            } else {
+                return response()->json(['error' => 'Invalid product ID'], 400);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['error' => ['text' => $e->getMessage()]], 500);
+        }
+    }
+    public function cartTotal($customerId)
+    {
+        try {
+            // Query to count total items in the customer's cart
+            $total = DB::table('oc_cart')
+                ->where('customer_id', $customerId)
+                ->count();
+
+            return response()->json([
+                'total' => $total
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['error' => ['text' => $e->getMessage()]], 500);
+        }
+    }
+    
+    public function deleteCartItem(Request $request)
+    {
+        $data = $request->input('userData');
+        $customerId = $data['customer_id'];
+        $email = $data['email'];
+        $token = $data['token'];
+        $cartId = $data['c_id'];
+
+        try {
+            // Fetch user details (assuming you have a helper function to validate the user)
+            $userDetails = $this->internalUserDetails($email);
+            $dbCustomerId = $userDetails->customer_id;
+            $dbToken = $userDetails->token;
+
+            // Check if the provided ID and token match
+            if ($customerId == $dbCustomerId && $token == $dbToken) {
+                // Delete item from cart
+                DB::table('oc_cart')
+                    ->where('cart_id', $cartId)
+                    ->where('customer_id', $customerId)
+                    ->delete();
+
+                return response()->json(['message' => 'Product removed from Cart']);
+            } else {
+                return response()->json(['error' => 'Unauthorized request'], 403);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['error' => ['text' => $e->getMessage()]], 500);
+        }
+    }
 }
