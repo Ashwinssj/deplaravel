@@ -37,248 +37,213 @@ class AdoptionController
             return response()->json(['error' => ['text' => $e->getMessage()]], 500);
         }
     }
-
     public function listAdoption(Request $request)
     {
-        $city = $request->input('city');
-        $cityId = $request->input('city_id');
-        $lastPet = $request->input('lastPet');
-        $ageSort = $request->input('ageSort');
-        $locationSort = $request->input('locationSort');
-        $newSort = $request->input('newSort');
-        $latitudeSelf = $request->input('latitude');
-        $longitudeSelf = $request->input('longitude');
-        $animalTypeName = $request->input('animalTypeName');
-        $breed = $request->input('breed');
-        $genderArray = $request->input('gender');
-        $color = $request->input('color');
-
+        // Validate the incoming request parameters
+        $validated = $request->validate([
+            'city' => 'nullable|string',
+            'city_id' => 'nullable|integer',
+            'lastPet' => 'nullable|integer',
+            'ageSort' => 'nullable|boolean',
+            'locationSort' => 'nullable|boolean',
+            'newSort' => 'nullable|boolean',
+            'latitude' => 'nullable|numeric',
+            'longitude' => 'nullable|numeric',
+            'animalTypeName' => 'nullable|array',
+            'breed' => 'nullable|array',
+            'gender' => 'nullable|array',
+            'color' => 'nullable|array',
+        ]);
+    
         // Prepare default variables
         $limit = 6;
-        $last = $lastPet ? ' OFFSET ' . $lastPet : '';
-        $stringData = '';
-
-        // Process and create query strings
-        if ($genderArray) {
-            $gender = implode(",", $genderArray);
-            $stringData .= "AND a.gender IN (" . $gender . ") ";
+        $offset = $validated['lastPet'] ?? 0;
+    
+        // Start building the query
+        $query = DB::table('adopt as a')
+            ->join('animal as b', 'a.animal_typ', '=', 'b.animal_id')
+            ->join('breed as c', 'c.animal_id', '=', 'b.animal_id')
+            ->join('colors as co', 'co.id', '=', 'a.color')
+            ->where('a.petFlag', 2);
+    
+        // Apply filters
+        if ($validated['gender']) {
+            $query->whereIn('a.gender', $validated['gender']);
         }
-
-        if ($animalTypeName) {
-            $animalTypeString = implode(",", $animalTypeName);
-            $stringData .= "AND a.animal_typ IN (" . $animalTypeString . ") ";
+    
+        if ($validated['animalTypeName']) {
+            $query->whereIn('a.animal_typ', $validated['animalTypeName']);
         }
-
-        if ($breed) {
-            $breedString = implode(",", $breed);
-            $stringData .= "AND a.breed IN (" . $breedString . ") ";
+    
+        if ($validated['breed']) {
+            $query->whereIn('a.breed', $validated['breed']);
         }
-
-        if ($color) {
-            $colorString = implode(",", $color);
-            $stringData .= "AND co.id IN (" . $colorString . ") ";
+    
+        if ($validated['color']) {
+            $query->whereIn('co.id', $validated['color']);
         }
-
-        if ($city) {
-            $stringData .= "AND a.city = '" . $city . "' ";
+    
+        if ($validated['city']) {
+            $query->where('a.city', $validated['city']);
         }
-
-        if ($cityId) {
-            $stringData .= "AND a.city_id = " . $cityId . " ";
+    
+        if ($validated['city_id']) {
+            $query->where('a.city_id', $validated['city_id']);
         }
-
+    
+        // Handle sorting
+        if ($validated['newSort']) {
+            $query->orderByDesc('a.adopt_id');
+        } elseif ($validated['ageSort']) {
+            $query->orderByDesc('a.dob');
+        } elseif ($validated['locationSort'] && $validated['latitude'] && $validated['longitude']) {
+            // Use raw SQL for distance calculation
+            $results = DB::select(DB::raw(
+                "SELECT a.adopt_id, a.c_id, a.name, a.gender, a.dob, a.img1, a.city, 
+                b.name as animalName, c.name as breed,
+                (((radians(acos(sin(radians(?)) * sin(radians(a.latitude)) + 
+                cos(radians(?)) * cos(radians(a.latitude)) * 
+                cos(radians(? - a.longitude))))) * 60 * 1.1515) * 1.609344) AS Distance
+                FROM adopt as a
+                INNER JOIN animal as b ON a.animal_typ = b.animal_id
+                INNER JOIN breed as c ON c.animal_id = b.animal_id
+                WHERE a.petFlag = 2
+                ORDER BY Distance ASC
+                LIMIT ? OFFSET ?"
+            ), [$validated['latitude'], $validated['latitude'], $validated['longitude'], $limit, $offset]);
+    
+            return response()->json(['listadopt' => $results]);
+        }
+    
+        // Limit results for non-location sort queries
+        $query->limit($limit)->offset($offset);
+    
         try {
-            if (!$animalTypeName && !$breed && !$genderArray && !$color && !$city && !$cityId) {
-                // No filters, perform basic query
-                if (!$ageSort && !$locationSort && !$newSort) {
-                    $query = DB::table('adopt as a')
-                        ->join('animal as b', 'a.animal_typ', '=', 'b.animal_id')
-                        ->join('breed as c', 'c.animal_id', '=', 'b.animal_id')
-                        ->where('a.petFlag', 2)
-                        ->groupBy('a.adopt_id')
-                        ->limit($limit)
-                        ->offset($lastPet)
-                        ->get(['a.adopt_id', 'a.c_id', 'a.name', 'a.gender', 'a.dob', 'a.img1', 'a.city', 'b.name as animalName', 'c.name as breed']);
-
-                } elseif ($newSort) {
-                    // Sort by new arrivals (adopt_id descending)
-                    $query = DB::table('adopt as a')
-                        ->join('animal as b', 'a.animal_typ', '=', 'b.animal_id')
-                        ->join('breed as c', 'c.animal_id', '=', 'b.animal_id')
-                        ->where('a.petFlag', 2)
-                        ->groupBy('a.adopt_id')
-                        ->orderByDesc('a.adopt_id')
-                        ->limit($limit)
-                        ->offset($lastPet)
-                        ->get(['a.adopt_id', 'a.c_id', 'a.name', 'a.gender', 'a.dob', 'a.img1', 'a.city', 'b.name as animalName', 'c.name as breed']);
-
-                } elseif ($locationSort && $latitudeSelf && $longitudeSelf) {
-                    // Sort by location (distance from user)
-                    $query = DB::select(DB::raw(
-                        "SELECT a.adopt_id, a.c_id, a.name, a.gender, a.dob, a.img1, a.city, b.name as animalName, c.name as breed,
-                        (((radians(acos(sin(radians($latitudeSelf)) * sin(radians(a.latitude)) + cos(radians($latitudeSelf)) * cos(radians(a.latitude)) * cos(radians($longitudeSelf - a.longitude))))) * 60 * 1.1515) * 1.609344) AS Distance
-                        FROM adopt as a
-                        INNER JOIN animal as b ON a.animal_typ = b.animal_id
-                        INNER JOIN breed as c ON c.animal_id = b.animal_id
-                        WHERE a.petFlag = 2
-                        GROUP BY a.adopt_id
-                        ORDER BY Distance ASC
-                        LIMIT $limit OFFSET $lastPet"
-                    ));
-
-                } elseif ($ageSort) {
-                    // Sort by age (dob descending)
-                    $query = DB::table('adopt as a')
-                        ->join('animal as b', 'a.animal_typ', '=', 'b.animal_id')
-                        ->join('breed as c', 'c.animal_id', '=', 'b.animal_id')
-                        ->where('a.petFlag', 2)
-                        ->groupBy('a.adopt_id')
-                        ->orderByDesc('a.dob')
-                        ->limit($limit)
-                        ->offset($lastPet)
-                        ->get(['a.adopt_id', 'a.c_id', 'a.name', 'a.gender', 'a.dob', 'a.img1', 'a.city', 'b.name as animalName', 'c.name as breed']);
-                }
-            } else {
-                // Query with filters applied
-                $query = DB::table('adopt as a')
-                    ->join('animal as b', 'a.animal_typ', '=', 'b.animal_id')
-                    ->join('breed as c', 'c.animal_id', '=', 'b.animal_id')
-                    ->join('colors as co', 'co.id', '=', 'a.color')
-                    ->whereRaw("a.petFlag = 2 $stringData")
-                    ->groupBy('a.adopt_id')
-                    ->limit($limit)
-                    ->offset($lastPet)
-                    ->get(['a.adopt_id', 'a.city_id', 'a.c_id', 'a.name', 'a.gender', 'a.dob', 'a.img1', 'a.city', 'b.name as animalName', 'c.name as breed']);
-            }
-
-            // Convert result to JSON and return
-            return response()->json(['listadopt' => $query]);
+            // Execute the query
+            $results = $query->get(['a.adopt_id', 'a.city_id', 'a.c_id', 'a.name', 'a.gender', 'a.dob', 'a.img1', 'a.city', 'b.name as animalName', 'c.name as breed']);
+    
+            return response()->json(['listadopt' => $results]);
         } catch (\Exception $e) {
             return response()->json(['error' => ['text' => $e->getMessage()]], 500);
         }
     }
+    
+  public function addPetAdoption(Request $request)
+{
+    // Validate request data
+    $request->validate([
+        'c_id' => 'required|integer',
+        'name' => 'required|string',
+        'animal' => 'required|string',
+        'animalName' => 'nullable|string',
+        'gender' => 'required|string',
+        'color' => 'required|string',
+        'breed' => 'required|string',
+        'breedName' => 'nullable|string',
+        'note' => 'nullable|string',
+        'city' => 'required|string',
+        'city_id' => 'required|integer',
+        'long' => 'required|numeric',
+        'lat' => 'required|numeric',
+        'dob' => 'required|date',
+        'img1' => 'nullable|string',
+        'img2' => 'nullable|string',
+        'img3' => 'nullable|string',
+        'img4' => 'nullable|string',
+        'img5' => 'nullable|string',
+        'img6' => 'nullable|string',
+    ]);
 
-    public function listMyAdoption(Request $request)
-    {
-        $cId = $request->input('c_id');
+    $data = $request->all();
+    
+    // Prepare variables
+    $c_id = $data['c_id'];
+    $petFlag = 2;
+    $DoB = $data['dob'];
+    $images = [
+        'img1' => $data['img1'] ?? null,
+        'img2' => $data['img2'] ?? null,
+        'img3' => $data['img3'] ?? null,
+        'img4' => $data['img4'] ?? null,
+        'img5' => $data['img5'] ?? null,
+        'img6' => $data['img6'] ?? null,
+    ];
 
-        try {
-            $query = DB::table('adopt as a')
-                ->join('animal as b', 'a.animal_typ', '=', 'b.animal_id')
-                ->join('breed as c', 'c.id', '=', 'a.breed')
-                ->join('colors as d', 'd.id', '=', 'a.color')
-                ->select(
-                    'a.adopt_id',
-                    'a.c_id',
-                    'a.img1',
-                    'a.name',
-                    DB::raw("IF(b.animal_id = '0', a.animalTypeName, b.name) AS animalTypeName"),
-                    'b.name as animalName',
-                    'a.gender',
-                    'a.dob',
-                    DB::raw("IF(c.animal_id = '0', a.breedName, c.name) AS breed"),
-                    'a.city'
-                )
-                ->where('a.petFlag', '=', 2)
-                ->where('a.c_id', '=', $cId)
-                ->groupBy('a.adopt_id')
-                ->get();
+    // Start a transaction
+    DB::beginTransaction();
 
-            // Convert result to JSON and return
-            return response()->json(['listMyadoption' => $query]);
-        } catch (\Exception $e) {
-            return response()->json(['error' => ['text' => $e->getMessage()]], 500);
-        }
-    }
-    public function addPetAdoption(Request $request)
-    {
-        $data = $request->all();
-
-        $c_id = $data['c_id'];
-        $name = $data['name'];
-        $animal = $data['animal'];
-        $animalName = $data['animalName'] ?? null;
-        $gender = $data['gender'];
-        $color = $data['color'];
-        $breed = $data['breed'];
-        $breedName = $data['breedName'] ?? null;
-        $note = $data['note'] ?? null;
-        $city = $data['city'];
-        $city_id = $data['city_id'];
-        $longitude = $data['long'];
-        $latitude = $data['lat'];
-        $anti_rbs = $data['anti_rbs'] ?? null;
-        $viral = $data['viral'] ?? null;
-        $petFlag = 2;
-        $DoB = $data['dob'];
-
-        $images = [
-            'img1' => $data['img1'] ?? null,
-            'img2' => $data['img2'] ?? null,
-            'img3' => $data['img3'] ?? null,
-            'img4' => $data['img4'] ?? null,
-            'img5' => $data['img5'] ?? null,
-            'img6' => $data['img6'] ?? null,
+    try {
+        // Insert the main pet adoption data
+        $adoptData = [
+            'c_id' => $c_id,
+            'petFlag' => $petFlag,
+            'name' => $data['name'],
+            'animal_typ' => $data['animal'],
+            'gender' => $data['gender'],
+            'dob' => $DoB,
+            'breed' => $data['breed'],
+            'color' => $data['color'],
+            'anti_rbs' => $data['anti_rbs'] ?? null,
+            'viral' => $data['viral'] ?? null,
+            'note' => $data['note'] ?? null,
+            'city' => $data['city'],
+            'city_id' => $data['city_id'],
+            'longitude' => $data['long'],
+            'latitude' => $data['lat'],
         ];
 
+        // Save to DB
+        $id = DB::table('adopt')->insertGetId($adoptData);
+
+        // Handle images
         $imgPaths = [];
-
-        try {
-            // Handle images
-            foreach ($images as $key => $img) {
-                if (!empty($img)) {
-                    $filename = 'adoptionImage/mypet_' . $c_id . '_' . $key . '_' . time() . '.jpg';
-                    $img = str_replace('data:image/jpeg;base64,', '', $img);
-                    $img = str_replace('data:image/jpg;base64,', '', $img);
-                    $img = base64_decode($img);
-                    Storage::disk('public')->put($filename, $img);
-                    $imgPaths[$key] = '/storage/' . $filename;
-                } else {
-                    $imgPaths[$key] = '';
-                }
+        foreach ($images as $key => $img) {
+            if (!empty($img)) {
+                $filename = 'adoptionImage/mypet_' . $c_id . '_' . $key . '_' . time() . '.jpg';
+                $img = str_replace('data:image/jpeg;base64,', '', $img);
+                $img = str_replace('data:image/jpg;base64,', '', $img);
+                $img = base64_decode($img);
+                Storage::disk('public')->put($filename, $img);
+                $imgPaths[$key] = '/storage/' . $filename;
+            } else {
+                $imgPaths[$key] = null; // Change to null instead of an empty string for better clarity
             }
-
-            // Insert into DB
-            $adoptData = [
-                'c_id' => $c_id,
-                'petFlag' => $petFlag,
-                'name' => $name,
-                'animal_typ' => $animal,
-                'gender' => $gender,
-                'dob' => $DoB,
-                'breed' => $breed,
-                'color' => $color,
-                'anti_rbs' => $anti_rbs,
-                'viral' => $viral,
-                'note' => $note,
-                'city' => $city,
-                'city_id' => $city_id,
-                'longitude' => $longitude,
-                'latitude' => $latitude,
-            ];
-
-            $id = DB::table('adopt')->insertGetId($adoptData);
-
-            // Update images and names
-            foreach ($imgPaths as $key => $path) {
-                if (!empty($path)) {
-                    DB::table('adopt')->where('adopt_id', $id)->update([$key => $path]);
-                }
-            }
-
-            if ($animalName) {
-                DB::table('adopt')->where('adopt_id', $id)->update(['animalTypeName' => $animalName]);
-            }
-
-            if ($breedName) {
-                DB::table('adopt')->where('adopt_id', $id)->update(['breedName' => $breedName]);
-            }
-
-            return response()->json(['adopt' => 'added to db successfully'], 200);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
         }
+
+        // Update images in the database
+        foreach ($imgPaths as $key => $path) {
+            if ($path !== null) { // Check if the path is not null
+                DB::table('adopt')->where('adopt_id', $id)->update([$key => $path]);
+            }
+        }
+
+        // Update optional fields
+        if (!empty($data['animalName'])) {
+            DB::table('adopt')->where('adopt_id', $id)->update(['animalTypeName' => $data['animalName']]);
+        }
+
+        if (!empty($data['breedName'])) {
+            DB::table('adopt')->where('adopt_id', $id)->update(['breedName' => $data['breedName']]);
+        }
+
+        // Commit the transaction
+        DB::commit();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Adoption added successfully',
+            'adopt_id' => $id // Returning the ID of the newly created adoption
+        ], 201);
+    } catch (\Exception $e) {
+        DB::rollBack(); // Roll back the transaction on error
+        //\Log::error($e->getMessage()); // Log the error message
+
+        return response()->json([
+            'success' => false,
+            'error' => 'Failed to add adoption: ' . $e->getMessage()
+        ], 500);
     }
+}
 
     public function petAdoptionDetails(Request $request)
     {

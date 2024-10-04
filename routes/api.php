@@ -28,8 +28,8 @@ Route::post('allpetcateg', [ProductController::class, 'allPetCateg']);
 Route::post('filter', [FilterController::class, 'filter']);
 Route::post('dashboard', [DashboardController::class, 'dashboard']);
 Route::post('cartProducts', [CartController::class, 'cartProducts']);
-<<<<<<< HEAD
-=======
+
+
 Route::post('addcart', [CartController::class, 'addcart']);
 Route::post('deletecartitem', [CartController::class, 'deleteCartItem']);
 
@@ -41,4 +41,4 @@ Route::post('petadoptiondetails', [AdoptionController::class, 'petAdoptionDetail
 Route::post('updatepetadoption', [AdoptionController::class, 'updatePetAdoption']);
 Route::delete('deleteadoptpet', [AdoptionController::class, 'deleteAdoptPet']);
 Route::post('updatepetadoptionImage', [AdoptionController::class, 'updatePetAdoptionImage']);
->>>>>>> mine
+

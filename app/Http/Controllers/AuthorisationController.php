@@ -61,6 +61,8 @@ class AuthorisationController extends Controller
         $firstName = $fullName[0]; // First part
         $lastName = isset($fullName[1]) ? $fullName[1] : ''; // Second part or empty if not provided
         $password = $data['password'];
+
+        
         $phone = $data['phone'];
     
         // Validate the input

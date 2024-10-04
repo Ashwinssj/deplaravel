@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('adopt', function (Blueprint $table) {
             $table->id('adopt_id');
-            $table->integer('c_id')->nullable(false);
+            $table->increments('c_id')->autoIncrement();
             $table->tinyInteger('petFlag')->nullable(false)->comment('1:Pet,2:adoption,3:removed');
             $table->longText('img1')->nullable(false);
             $table->longText('img2')->nullable(false);
